@@ -36,6 +36,18 @@ app.use(cors({
 
 app.use(express.json({ limit: '50kb' }));
 
+// Keep running if a stray error slips through, and write it to the log
+process.on('unhandledRejection', (reason) => console.error('Unhandled rejection:', reason));
+process.on('uncaughtException', (err) => console.error('Uncaught exception:', err));
+
+// Health check: Railway can use this to confirm the app is alive
+app.get('/health', (req, res) => {
+  db.query('SELECT 1', (err) => {
+    if (err) return res.status(503).json({ ok: false });
+    res.json({ ok: true });
+  });
+});
+
 // Routes
 const authRoutes = require('./routes/auth');
 const appointmentRoutes = require('./routes/appointments');

@@ -1,17 +1,23 @@
 const mysql = require('mysql2');
 require('dotenv').config();
 
-const db = mysql.createConnection({
+// A pool opens connections as needed and replaces any that drop,
+// so a lost connection no longer crashes the app.
+const db = mysql.createPool({
   host: process.env.DB_HOST,
   port: process.env.DB_PORT || 3306,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 10000,
   // Return dates as plain text like "2026-11-30" so time zones can't shift them
   dateStrings: ['DATE']
 });
 
-// Creates the tables if they do not exist yet (needed on the new Railway database)
+// Creates the tables if they do not exist yet (needed on a new database)
 const createAppointments = `
   CREATE TABLE IF NOT EXISTS appointments (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -47,7 +53,10 @@ const createStaff = `
   )
 `;
 
-db.connect((err) => {
+// Log pool problems instead of crashing
+db.on('error', (err) => console.error('Database pool error:', err.message));
+
+db.query('SELECT 1', (err) => {
   if (err) {
     console.error('Database connection failed:', err.message);
     return;
